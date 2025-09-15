@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Indian Tax Calculator & Database Management</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh; color: #333;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; color: white; margin-bottom: 30px; }
+        .header h1 { font-size: 2.5rem; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .nav-top { display:flex; justify-content: space-between; align-items:center; margin-bottom: 10px; color:#fff; }
+        .nav-tabs { display: flex; justify-content: center; margin-bottom: 30px; gap: 10px; }
+        .tab-btn { padding: 12px 24px; background: rgba(255,255,255,0.1); color: white; border: 2px solid rgba(255,255,255,0.3); border-radius: 50px; cursor: pointer; transition: all 0.3s ease; font-weight: 600; backdrop-filter: blur(10px); }
+        .tab-btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+        .tab-btn.active { background: white; color: #667eea; border-color: white; }
+        .tab-content { display: none; background: white; border-radius: 20px; padding: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); backdrop-filter: blur(10px); animation: fadeIn 0.5s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px);} to { opacity:1; transform: translateY(0);} }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display:block; margin-bottom: 8px; font-weight: 600; color: #555; }
+        .form-group input, .form-group select { width: 100%; padding: 12px 16px; border: 2px solid #e1e5e9; border-radius: 12px; font-size: 16px; transition: all 0.3s ease; background: #f8f9fa; }
+        .form-group input:focus, .form-group select:focus { outline:none; border-color:#667eea; background:white; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+        .btn { background: linear-gradient(45deg, #667eea, #764ba2); color:white; padding: 14px 28px; border:none; border-radius: 50px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; margin-right:10px; margin-bottom:10px; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(102,126,234,0.3); }
+        .btn-secondary { background: linear-gradient(45deg, #6c757d, #495057); }
+        .btn-danger { background: linear-gradient(45deg, #dc3545, #c82333); }
+        .btn-logout { background: linear-gradient(45deg, #ff9966, #ff5e62); }
+        .result-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white; padding:25px; border-radius:15px; margin-top:20px; box-shadow: 0 15px 30px rgba(0,0,0,0.2); }
+        .result-item { display:flex; justify-content: space-between; margin-bottom: 15px; font-size: 18px; }
+        .result-item:last-child { margin-bottom:0; font-weight:bold; font-size:22px; border-top: 2px solid rgba(255,255,255,0.3); padding-top: 15px; }
+        .database-section { margin-bottom: 30px; }
+        .records-table { width: 100%; border-collapse: collapse; margin-top:20px; background:white; border-radius:12px; overflow:hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        .records-table th, .records-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e1e5e9; }
+        .records-table th { background: linear-gradient(45deg, #667eea, #764ba2); color:white; font-weight:600; }
+        .records-table tr:hover { background:#f8f9fa; }
+        .tax-slabs { background:#f8f9fa; padding:20px; border-radius:12px; margin-bottom:20px; }
+        .tax-slabs h3 { color:#667eea; margin-bottom:15px; }
+        .slab-item { display:flex; justify-content: space-between; padding:8px 0; border-bottom:1px solid #e1e5e9; }
+        .slab-item:last-child { border-bottom:none; }
+        .search-filter { display:flex; gap:15px; margin-bottom:20px; flex-wrap:wrap; }
+        .search-filter input { flex:1; min-width:200px; }
+        .stats-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:20px; margin-bottom:30px; }
+        .stat-card { background:white; padding:20px; border-radius:12px; text-align:center; box-shadow:0 5px 15px rgba(0,0,0,0.08); border-left:4px solid #667eea; }
+        .stat-number { font-size:2rem; font-weight:bold; color:#667eea; margin-bottom:5px; }
+        .stat-label { color:#6c757d; font-weight:600; }
+        @media (max-width:768px){ .form-grid{ grid-template-columns:1fr;} .search-filter{ flex-direction:column;} .nav-tabs{ flex-direction:column; align-items:center; } }
+        /* Login overlay */
+        .auth-overlay { position: fixed; inset:0; background: linear-gradient(135deg, #141e30 0%, #243b55 100%); display:flex; align-items:center; justify-content:center; z-index: 9999; }
+        .auth-card { width: 95%; max-width: 420px; background:white; border-radius: 16px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
+        .auth-card h2 { text-align:center; margin-bottom: 6px; }
+        .auth-sub { text-align:center; color:#6c757d; margin-bottom: 18px; font-size: 14px; }
+        .auth-actions { display:flex; justify-content:space-between; align-items:center; margin-top: 10px; }
+        .auth-toggle { background:none; border:none; color:#667eea; font-weight:600; cursor:pointer; }
+        .muted { color:#6c757d; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <!-- AUTH OVERLAY -->
+    <div id="authOverlay" class="auth-overlay" style="display:none">
+        <div class="auth-card">
+            <h2>Welcome</h2>
+            <div class="auth-sub">Sign in to use the Tax Calculator</div>
+            <div class="form-group">
+                <label for="authUsername">Username</label>
+                <input id="authUsername" placeholder="e.g. admin" />
+            </div>
+            <div class="form-group">
+                <label for="authPassword">Password</label>
+                <input id="authPassword" type="password" placeholder="••••••••" />
+            </div>
+            <div class="auth-actions">
+                <button class="btn" onclick="handleLogin()">Login</button>
+                <button class="auth-toggle" onclick="toggleAuthMode()" id="authToggleBtn">Create account</button>
+            </div>
+            <div class="muted" id="authHint" style="margin-top:10px"></div>
+        </div>
+    </div>
+
+    <div class="container" id="app" style="display:none">
+        <div class="nav-top">
+            <div id="welcomeText">Hello!</div>
+            <div>
+                <button class="btn btn-logout" onclick="logout()">Logout</button>
+            </div>
+        </div>
+        <div class="header">
+            <h1>🇮🇳 Indian Tax Calculator & Database Management</h1>
+            <p>Calculate income tax and manage tax records efficiently</p>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="showTab(event, 'calculator')">Tax Calculator</button>
+            <button class="tab-btn" onclick="showTab(event, 'database')">Database Management</button>
+            <button class="tab-btn" onclick="showTab(event, 'analytics')">Analytics</button>
+        </div>
+
+        <!-- Tax Calculator Tab -->
+        <div id="calculator" class="tab-content active">
+            <h2>Income Tax Calculator (AY 2024-25)</h2>
+            <div class="tax-slabs">
+                <h3>Current Tax Slabs (New Regime)</h3>
+                <div class="slab-item"><span>Up to ₹3,00,000</span><span>0%</span></div>
+                <div class="slab-item"><span>₹3,00,001 - ₹6,00,000</span><span>5%</span></div>
+                <div class="slab-item"><span>₹6,00,001 - ₹9,00,000</span><span>10%</span></div>
+                <div class="slab-item"><span>₹9,00,001 - ₹12,00,000</span><span>15%</span></div>
+                <div class="slab-item"><span>₹12,00,001 - ₹15,00,000</span><span>20%</span></div>
+                <div class="slab-item"><span>Above ₹15,00,000</span><span>30%</span></div>
+            </div>
+
+            <div class="form-grid">
+                <div>
+                    <div class="form-group">
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" placeholder="Enter full name" />
+                    </div>
+                    <div class="form-group">
+                        <label for="pan">PAN Number</label>
+                        <input type="text" id="pan" placeholder="ABCDE1234F" maxlength="10" style="text-transform: uppercase;" />
+                    </div>
+                    <div class="form-group">
+                        <label for="basicSalary">Basic Salary (₹)</label>
+                        <input type="number" id="basicSalary" placeholder="Enter basic salary" />
+                    </div>
+                    <div class="form-group">
+                        <label for="hra">HRA (₹)</label>
+                        <input type="number" id="hra" placeholder="Enter HRA amount" />
+                    </div>
+                </div>
+                <div>
+                    <div class="form-group">
+                        <label for="otherAllowances">Other Allowances (₹)</label>
+                        <input type="number" id="otherAllowances" placeholder="Enter other allowances" />
+                    </div>
+                    <div class="form-group">
+                        <label for="bonusIncentive">Bonus/Incentive (₹)</label>
+                        <input type="number" id="bonusIncentive" placeholder="Enter bonus/incentive" />
+                    </div>
+                    <div class="form-group">
+                        <label for="otherIncome">Other Income (₹)</label>
+                        <input type="number" id="otherIncome" placeholder="Enter other income" />
+                    </div>
+                    <div class="form-group">
+                        <label for="taxRegime">Tax Regime</label>
+                        <select id="taxRegime">
+                            <option value="new">New Tax Regime</option>
+                            <option value="old">Old Tax Regime</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <h3>Deductions (Old Regime Only)</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="section80c">Section 80C (₹)</label>
+                        <input type="number" id="section80c" placeholder="Max ₹1,50,000" max="150000" />
+                    </div>
+                    <div class="form-group">
+                        <label for="section80d">Section 80D (₹)</label>
+                        <input type="number" id="section80d" placeholder="Health insurance premium" />
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn" onclick="calculateTax()">Calculate Tax</button>
+            <button class="btn btn-secondary" onclick="clearForm()">Clear Form</button>
+
+            <div id="taxResult"></div>
+        </div>
+
+        <!-- Database Management Tab -->
+        <div id="database" class="tab-content">
+            <h2>Tax Records Database</h2>
+            <div class="database-section">
+                <div class="search-filter">
+                    <input type="text" id="searchInput" placeholder="Search by name or PAN..." onkeyup="filterRecords()" />
+                    <select id="filterYear" onchange="filterRecords()">
+                        <option value="">All Years</option>
+                        <option value="2024">2024</option>
+                        <option value="2023">2023</option>
+                        <option value="2022">2022</option>
+                    </select>
+                    <button class="btn" onclick="exportRecords()">Export CSV</button>
+                    <button class="btn btn-danger" onclick="clearAllRecords()">Clear All</button>
+                </div>
+
+                <table class="records-table" id="recordsTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>PAN</th>
+                            <th>Gross Income</th>
+                            <th>Taxable Income</th>
+                            <th>Tax Amount</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsBody">
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: #6c757d; padding: 40px;">No records found. Calculate some taxes to see them here.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics" class="tab-content">
+            <h2>Tax Analytics Dashboard</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalRecords">0</div>
+                    <div class="stat-label">Total Records</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalTaxPaid">₹0</div>
+                    <div class="stat-label">Total Tax Calculated</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="avgTax">₹0</div>
+                    <div class="stat-label">Average Tax</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="highestTax">₹0</div>
+                    <div class="stat-label">Highest Tax</div>
+                </div>
+            </div>
+
+            <div class="database-section">
+                <h3>Recent Calculations</h3>
+                <table class="records-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Gross Income</th>
+                            <th>Tax Amount</th>
+                            <th>Effective Tax Rate</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="analyticsBody">
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: #6c757d; padding: 40px;">No data available for analysis.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ======== LOCAL STORAGE KEYS ========
+        const LS_KEYS = {
+            TAX: 'taxRecords',
+            USERS: 'users',
+            SESSION: 'sessionUser'
+        };
+
+        // ======== INITIAL DATA ========
+        let taxRecords = JSON.parse(localStorage.getItem(LS_KEYS.TAX) || '[]');
+
+        // Seed default user if none
+        (function seedDefaultUser(){
+            const users = JSON.parse(localStorage.getItem(LS_KEYS.USERS) || '[]');
+            if(users.length === 0){
+                users.push({ username: 'admin', password: 'admin123', createdAt: new Date().toISOString() });
+                localStorage.setItem(LS_KEYS.USERS, JSON.stringify(users));
+            }
+        })();
+
+        // ======== AUTH ========
+        let isSignupMode = false;
+        function showAuth(){
+            document.getElementById('authOverlay').style.display = 'flex';
+            document.getElementById('app').style.display = 'none';
+            const hint = document.getElementById('authHint');
+            hint.textContent = "Default: admin / admin123";
+        }
+        function showApp(username){
+            document.getElementById('authOverlay').style.display = 'none';
+            document.getElementById('app').style.display = 'block';
+            document.getElementById('welcomeText').textContent = `Hello, ${username}!`;
+            displayRecords();
+            updateAnalytics();
+        }
+        function toggleAuthMode(){
+            isSignupMode = !isSignupMode;
+            document.getElementById('authToggleBtn').textContent = isSignupMode ? 'Have an account? Sign in' : 'Create account';
+            document.querySelector('#authOverlay h2').textContent = isSignupMode ? 'Create Account' : 'Welcome';
+            document.getElementById('authHint').textContent = isSignupMode ? "Pick a username and password you'll remember." : "Default: admin / admin123";
+        }
+        function handleLogin(){
+            const u = document.getElementById('authUsername').value.trim();
+            const p = document.getElementById('authPassword').value;
+            if(!u || !p){ alert('Enter username and password'); return; }
+            const users = JSON.parse(localStorage.getItem(LS_KEYS.USERS) || '[]');
+            if(isSignupMode){
+                if(users.find(x => x.username.toLowerCase() === u.toLowerCase())){ alert('Username already exists'); return; }
+                users.push({ username: u, password: p, createdAt: new Date().toISOString() });
+                localStorage.setItem(LS_KEYS.USERS, JSON.stringify(users));
+                alert('Account created. You are now signed in.');
+                localStorage.setItem(LS_KEYS.SESSION, JSON.stringify({ username: u, loginAt: new Date().toISOString() }));
+                showApp(u);
+                return;
+            }
+            const user = users.find(x => x.username === u && x.password === p);
+            if(!user){ alert('Invalid credentials'); return; }
+            localStorage.setItem(LS_KEYS.SESSION, JSON.stringify({ username: u, loginAt: new Date().toISOString() }));
+            showApp(u);
+        }
+        function logout(){
+            localStorage.removeItem(LS_KEYS.SESSION);
+            showAuth();
+        }
+
+        // ======== TABS ========
+        function showTab(evt, tabName) {
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            if(evt && evt.target) evt.target.classList.add('active');
+            if (tabName === 'analytics') updateAnalytics();
+            else if (tabName === 'database') displayRecords();
+        }
+
+        // ======== HELPERS ========
+        function validPAN(pan){
+            return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan);
+        }
+
+        // ======== TAX CALC ========
+        function calculateTax() {
+            const name = document.getElementById('name').value.trim();
+            const pan = document.getElementById('pan').value.trim().toUpperCase();
+            const basicSalary = parseFloat(document.getElementById('basicSalary').value) || 0;
+            const hra = parseFloat(document.getElementById('hra').value) || 0;
+            const otherAllowances = parseFloat(document.getElementById('otherAllowances').value) || 0;
+            const bonusIncentive = parseFloat(document.getElementById('bonusIncentive').value) || 0;
+            const otherIncome = parseFloat(document.getElementById('otherIncome').value) || 0;
+            const taxRegime = document.getElementById('taxRegime').value;
+            const section80c = parseFloat(document.getElementById('section80c').value) || 0;
+            const section80d = parseFloat(document.getElementById('section80d').value) || 0;
+            if (!name || !pan || basicSalary <= 0) { alert('Please fill in all required fields (Name, PAN, and Basic Salary)'); return; }
+            if (pan.length !== 10 || !validPAN(pan)) { alert('Enter a valid PAN (e.g., ABCDE1234F)'); return; }
+
+            const grossIncome = basicSalary + hra + otherAllowances + bonusIncentive + otherIncome;
+            let totalDeductions = 0;
+            if (taxRegime === 'old') {
+                totalDeductions = Math.min(section80c, 150000) + Math.min(section80d, 25000);
+            }
+            const taxableIncome = Math.max(0, grossIncome - totalDeductions);
+
+            let tax = 0; let breakdown = [];
+            if (taxRegime === 'new') {
+                if (taxableIncome > 300000) {
+                    if (taxableIncome <= 600000) {
+                        tax += (taxableIncome - 300000) * 0.05;
+                        breakdown.push(`₹${(taxableIncome - 300000).toLocaleString('en-IN')} × 5%`);
+                    } else {
+                        tax += 300000 * 0.05; // 3L at 5%
+                        if (taxableIncome <= 900000) {
+                            tax += (taxableIncome - 600000) * 0.10;
+                            breakdown.push(`₹3,00,000 × 5% + ₹${(taxableIncome - 600000).toLocaleString('en-IN')} × 10%`);
+                        } else {
+                            tax += 300000 * 0.10; // next 3L at 10%
+                            if (taxableIncome <= 1200000) {
+                                tax += (taxableIncome - 900000) * 0.15;
+                            } else {
+                                tax += 300000 * 0.15; // next 3L at 15%
+                                if (taxableIncome <= 1500000) {
+                                    tax += (taxableIncome - 1200000) * 0.20;
+                                } else {
+                                    tax += 300000 * 0.20; // next 3L at 20%
+                                    tax += (taxableIncome - 1500000) * 0.30; // remaining at 30%
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                if (taxableIncome > 250000) {
+                    if (taxableIncome <= 500000) {
+                        tax += (taxableIncome - 250000) * 0.05;
+                    } else if (taxableIncome <= 1000000) {
+                        tax += 250000 * 0.05;
+                        tax += (taxableIncome - 500000) * 0.20;
+                    } else {
+                        tax += 250000 * 0.05;
+                        tax += 500000 * 0.20;
+                        tax += (taxableIncome - 1000000) * 0.30;
+                    }
+                }
+            }
+            const cess = tax * 0.04; // 4% cess
+            const totalTax = tax + cess;
+            const effectiveRate = grossIncome > 0 ? (totalTax / grossIncome * 100) : 0;
+
+            const resultDiv = document.getElementById('taxResult');
+            resultDiv.innerHTML = `
+                <div class="result-card">
+                    <h3>Tax Calculation Results</h3>
+                    <div class="result-item"><span>Gross Annual Income:</span><span>₹${grossIncome.toLocaleString('en-IN')}</span></div>
+                    <div class="result-item"><span>Total Deductions:</span><span>₹${totalDeductions.toLocaleString('en-IN')}</span></div>
+                    <div class="result-item"><span>Taxable Income:</span><span>₹${taxableIncome.toLocaleString('en-IN')}</span></div>
+                    <div class="result-item"><span>Income Tax:</span><span>₹${tax.toLocaleString('en-IN')}</span></div>
+                    <div class="result-item"><span>Health & Education Cess (4%):</span><span>₹${cess.toLocaleString('en-IN')}</span></div>
+                    <div class="result-item"><span>Total Tax Liability:</span><span>₹${totalTax.toLocaleString('en-IN')}</span></div>
+                    <div class="result-item"><span>Effective Tax Rate:</span><span>${effectiveRate.toFixed(2)}%</span></div>
+                </div>`;
+
+            const record = {
+                id: Date.now(),
+                name, pan,
+                grossIncome, taxableIncome,
+                totalDeductions,
+                taxAmount: totalTax,
+                effectiveRate,
+                taxRegime,
+                date: new Date().toLocaleDateString('en-IN'),
+                timestamp: new Date().toISOString()
+            };
+            taxRecords.unshift(record);
+            localStorage.setItem(LS_KEYS.TAX, JSON.stringify(taxRecords));
+            setTimeout(() => {
+                if (confirm('Tax calculated successfully! Would you like to save this record and view it in the database?')) {
+                    const databaseBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.textContent.includes('Database'));
+                    showTab({target: databaseBtn}, 'database');
+                }
+            }, 200);
+        }
+
+        function clearForm(){
+            ['name','pan','basicSalary','hra','otherAllowances','bonusIncentive','otherIncome','section80c','section80d']
+                .forEach(id => document.getElementById(id).value = '');
+            document.getElementById('taxResult').innerHTML = '';
+        }
+
+        // ======== DATABASE VIEW ========
+        function displayRecords(list){
+            const data = list || taxRecords;
+            const tbody = document.getElementById('recordsBody');
+            if (!data || data.length === 0){
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#6c757d; padding:40px;">No records found. Calculate some taxes to see them here.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = data.map(record => `
+                <tr>
+                    <td>${escapeHtml(record.name)}</td>
+                    <td>${escapeHtml(record.pan)}</td>
+                    <td>₹${Number(record.grossIncome).toLocaleString('en-IN')}</td>
+                    <td>₹${Number(record.taxableIncome).toLocaleString('en-IN')}</td>
+                    <td>₹${Number(record.taxAmount).toLocaleString('en-IN')}</td>
+                    <td>${record.date}</td>
+                    <td><button class="btn btn-danger" onclick="deleteRecord(${record.id})" style="padding:5px 10px; font-size:12px;">Delete</button></td>
+                </tr>`).join('');
+        }
+        function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
+        function deleteRecord(id){
+            if (!confirm('Are you sure you want to delete this record?')) return;
+            taxRecords = taxRecords.filter(r => r.id !== id);
+            localStorage.setItem(LS_KEYS.TAX, JSON.stringify(taxRecords));
+            displayRecords(); updateAnalytics();
+        }
+        function clearAllRecords(){
+            if (!taxRecords.length){ alert('No records to clear'); return; }
+            if (!confirm('This will remove ALL saved records. Continue?')) return;
+            taxRecords = [];
+            localStorage.setItem(LS_KEYS.TAX, JSON.stringify(taxRecords));
+            displayRecords(); updateAnalytics();
+        }
+        function filterRecords(){
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const yearFilter = document.getElementById('filterYear').value;
+            let filtered = taxRecords.slice();
+            if (searchTerm){
+                filtered = filtered.filter(r => r.name.toLowerCase().includes(searchTerm) || r.pan.toLowerCase().includes(searchTerm));
+            }
+            if (yearFilter){
+                filtered = filtered.filter(r => (r.date || '').includes(yearFilter));
+            }
+            displayRecords(filtered);
+        }
+
+        // ======== EXPORT ========
+        function exportRecords(){
+            if (!taxRecords.length){ alert('No records to export'); return; }
+            const headers = ['Name','PAN','Gross Income','Taxable Income','Tax Amount','Effective Rate','Tax Regime','Date'];
+            const rows = taxRecords.map(r => [
+                r.name,
+                r.pan,
+                r.grossIncome,
+                r.taxableIncome,
+                r.taxAmount,
+                r.effectiveRate.toFixed(2) + '%',
+                r.taxRegime,
+                r.date
+            ]);
+            const csvLines = [headers, ...rows].map(cols => cols.map(csvEscape).join(',')).join('\n');
+            const blob = new Blob(['\ufeff' + csvLines], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `tax-records-${new Date().toISOString().slice(0,10)}.csv`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        function csvEscape(val){
+            const s = String(val ?? '').replace(/"/g,'""');
+            return (s.includes(',') || s.includes('\n') || s.includes('"')) ? `"${s}"` : s;
+        }
+
+        // ======== ANALYTICS ========
+        function updateAnalytics(){
+            const total = taxRecords.length;
+            const totalTax = taxRecords.reduce((a,b) => a + (Number(b.taxAmount)||0), 0);
+            const highestTax = taxRecords.reduce((m,b) => Math.max(m, Number(b.taxAmount)||0), 0);
+            const avgTax = total ? totalTax / total : 0;
+            document.getElementById('totalRecords').textContent = total.toString();
+            document.getElementById('totalTaxPaid').textContent = '₹' + totalTax.toLocaleString('en-IN');
+            document.getElementById('avgTax').textContent = '₹' + Math.round(avgTax).toLocaleString('en-IN');
+            document.getElementById('highestTax').textContent = '₹' + Math.round(highestTax).toLocaleString('en-IN');
+
+            const tbody = document.getElementById('analyticsBody');
+            if(!total){
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#6c757d; padding:40px;">No data available for analysis.</td></tr>`;
+                return;
+            }
+            const recent = taxRecords.slice(0, 10);
+            tbody.innerHTML = recent.map(r => `
+                <tr>
+                    <td>${escapeHtml(r.name)}</td>
+                    <td>₹${Number(r.grossIncome).toLocaleString('en-IN')}</td>
+                    <td>₹${Number(r.taxAmount).toLocaleString('en-IN')}</td>
+                    <td>${Number(r.effectiveRate).toFixed(2)}%</td>
+                    <td>${r.date}</td>
+                </tr>`).join('');
+        }
+
+        // ======== STARTUP ========
+        window.addEventListener('DOMContentLoaded', () => {
+            const session = JSON.parse(localStorage.getItem(LS_KEYS.SESSION) || 'null');
+            if(session && session.username){ showApp(session.username); }
+            else { showAuth(); }
+            // Force PAN uppercase as you type
+            const panInput = document.getElementById('pan');
+            panInput.addEventListener('input', () => panInput.value = panInput.value.toUpperCase());
+        });
+    </script>
+</body>
+</html>
